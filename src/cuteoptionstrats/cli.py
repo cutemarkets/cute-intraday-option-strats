@@ -27,6 +27,12 @@ def build_parser() -> argparse.ArgumentParser:
     run_backtest.add_argument("--env-path", default=".env")
     run_backtest.add_argument("--db-path", default="")
     run_backtest.add_argument("--or-width-min", type=float, default=None)
+    run_backtest.add_argument(
+        "--instrument-mode",
+        choices=("options", "stocks"),
+        default="options",
+        help="Use option fills or stock fills for the same public signal model.",
+    )
     run_backtest.add_argument("--initial-equity", type=float, default=100000.0)
     run_backtest.add_argument("--risk-per-trade", type=float, default=0.02)
     run_backtest.add_argument("--max-trades-per-day", type=int, default=1)
@@ -55,6 +61,12 @@ def build_parser() -> argparse.ArgumentParser:
     run_default_universe.add_argument("--env-path", default=".env")
     run_default_universe.add_argument("--db-path", default="")
     run_default_universe.add_argument("--or-width-min", type=float, default=None)
+    run_default_universe.add_argument(
+        "--instrument-mode",
+        choices=("options", "stocks"),
+        default="options",
+        help="Use option fills or stock fills for the same public signal model.",
+    )
     run_default_universe.add_argument("--initial-equity", type=float, default=100000.0)
     run_default_universe.add_argument("--risk-per-trade", type=float, default=0.02)
     run_default_universe.add_argument("--max-trades-per-day", type=int, default=1)
@@ -82,6 +94,12 @@ def build_parser() -> argparse.ArgumentParser:
     show_effective_config.add_argument("--start", default="2025-01-01", help="YYYY-MM-DD")
     show_effective_config.add_argument("--end", default="2025-01-31", help="YYYY-MM-DD")
     show_effective_config.add_argument("--or-width-min", type=float, default=None)
+    show_effective_config.add_argument(
+        "--instrument-mode",
+        choices=("options", "stocks"),
+        default="options",
+        help="Use option fills or stock fills for the same public signal model.",
+    )
     show_effective_config.add_argument("--initial-equity", type=float, default=100000.0)
     show_effective_config.add_argument("--risk-per-trade", type=float, default=0.02)
     show_effective_config.add_argument("--max-trades-per-day", type=int, default=1)
@@ -98,6 +116,7 @@ def _run_backtest_payload(args: argparse.Namespace) -> Dict[str, Any]:
         db_path=str(args.db_path).strip() or None,
         include_alpaca=bool(args.with_alpaca),
         or_width_min=args.or_width_min,
+        instrument_mode=str(args.instrument_mode),
         initial_equity=float(args.initial_equity),
         risk_per_trade=float(args.risk_per_trade),
         max_trades_per_day=int(args.max_trades_per_day),
@@ -113,6 +132,7 @@ def _run_default_universe_payload(args: argparse.Namespace) -> Dict[str, Any]:
         db_path=str(args.db_path).strip() or None,
         include_alpaca=bool(args.with_alpaca),
         or_width_min=args.or_width_min,
+        instrument_mode=str(args.instrument_mode),
         initial_equity=float(args.initial_equity),
         risk_per_trade=float(args.risk_per_trade),
         max_trades_per_day=int(args.max_trades_per_day),
@@ -126,6 +146,7 @@ def _effective_config_payload(args: argparse.Namespace) -> Dict[str, Any]:
         end=_parse_date(args.end),
         ticker=str(args.ticker).strip().upper(),
         or_width_min=args.or_width_min,
+        instrument_mode=str(args.instrument_mode),
         initial_equity=float(args.initial_equity),
         risk_per_trade=float(args.risk_per_trade),
         max_trades_per_day=int(args.max_trades_per_day),

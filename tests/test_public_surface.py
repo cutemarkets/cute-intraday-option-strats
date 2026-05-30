@@ -39,10 +39,12 @@ def test_build_default_config_applies_profile_and_overrides() -> None:
         start=datetime(2025, 1, 1),
         end=datetime(2025, 1, 31),
         ticker="spy",
+        instrument_mode="stocks",
         initial_equity=250000.0,
         return_trade_log=True,
     )
     assert config.ticker == "SPY"
+    assert config.instrument_mode == "stocks"
     assert config.initial_equity == 250000.0
     assert config.return_trade_log is True
     assert config.strategy_variant == get_default_profile().strategy_variant
@@ -100,11 +102,35 @@ def test_public_cli_keeps_backwards_compatible_alpaca_flags() -> None:
 def test_public_cli_accepts_new_research_commands() -> None:
     parser = public_cli.build_parser()
     run_default_universe = parser.parse_args(
-        ["run-default-universe", "--start", "2025-01-01", "--end", "2025-01-31"]
+        ["run-default-universe", "--start", "2025-01-01", "--end", "2025-01-31", "--instrument-mode", "stocks"]
     )
-    show_effective = parser.parse_args(["show-effective-config"])
+    show_effective = parser.parse_args(["show-effective-config", "--instrument-mode", "stocks"])
     assert run_default_universe.command == "run-default-universe"
+    assert run_default_universe.instrument_mode == "stocks"
     assert show_effective.command == "show-effective-config"
+    assert show_effective.instrument_mode == "stocks"
+
+
+def test_cli_payloads_forward_instrument_mode() -> None:
+    parser = public_cli.build_parser()
+    args = parser.parse_args(
+        [
+            "run-backtest",
+            "--ticker",
+            "SPY",
+            "--start",
+            "2025-01-01",
+            "--end",
+            "2025-01-31",
+            "--instrument-mode",
+            "stocks",
+        ]
+    )
+
+    with patch.object(public_cli, "run_default_backtest", return_value={"status": "ok"}) as run_mock:
+        assert public_cli._run_backtest_payload(args) == {"status": "ok"}
+
+    assert run_mock.call_args.kwargs["instrument_mode"] == "stocks"
 
 
 def test_effective_config_payload_is_stable_for_key_model_fields() -> None:
@@ -114,6 +140,7 @@ def test_effective_config_payload_is_stable_for_key_model_fields() -> None:
         ticker="SPY",
     )
     assert payload["model"]["model_id"] == DEFAULT_MODEL_ID
+    assert payload["instrument_mode"] == "options"
     assert payload["strategy_variant"] == "mr_vwap_zscore_v2"
     assert payload["option_target_dte"] == 1
     assert payload["option_max_dte"] == 2

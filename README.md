@@ -1,8 +1,8 @@
 # CuteMarkets Intraday Option Strategies
 
-`cuteoptionstrats` packages one curated intraday options strategy on top of [`cutebacktests`](https://github.com/cutemarkets/cutebacktests). The public surface is intentionally narrow: one named model (`c36_quality`), reproducible backtests, and explicit assumptions for signal generation, option selection, and out-of-sample evaluation.
+`cuteoptionstrats` packages one curated intraday strategy on top of [`cutebacktests`](https://github.com/cutemarkets/cutebacktests). The public surface is intentionally narrow: one named model (`c36_quality`), reproducible backtests, and explicit assumptions for signal generation, option selection, stock-fill mode, and out-of-sample evaluation.
 
-The default model is the public alias for `c36_vwap_mr_option_native_quality_v1`, a quote-aware `0-2DTE` VWAP mean-reversion options model for liquid U.S. index ETFs. This repository does not re-implement the full backtesting engine. It pins one research branch, exposes a small CLI and Python API, and documents the model and evaluation assumptions explicitly so developers can inspect an intraday options strategy without cloning the private research stack.
+The default model is the public alias for `c36_vwap_mr_option_native_quality_v1`, a quote-aware `0-2DTE` VWAP mean-reversion options model for liquid U.S. index ETFs. The same public signal can also be run with stock fills via `instrument_mode="stocks"` for comparison. This repository does not re-implement the full backtesting engine. It pins one research branch, exposes a small CLI and Python API, and documents the model and evaluation assumptions explicitly so developers can inspect an intraday options strategy without cloning the private research stack.
 
 Quick links:
 
@@ -22,7 +22,8 @@ _Figure: trade-level `ROIC_peak` and drawdown from a completed out-of-sample `se
 - Default model id: `c36_quality`
 - Backing profile: `c36_vwap_mr_option_native_quality_v1`
 - Signal family: VWAP residual z-score mean reversion
-- Instrument expression: single-leg options
+- Headline instrument expression: single-leg options
+- Alternate expression: stock fills via `instrument_mode="stocks"`
 - DTE window: `0-2DTE`, target `1DTE`
 - Default universe: `SPY`, `QQQ`
 - Runtime dependency: [`cutebacktests`](https://github.com/cutemarkets/cutebacktests)
@@ -81,6 +82,7 @@ CUTEOPTIONSTRATS_DATA_DIR=data
 CUTEOPTIONSTRATS_DB_PATH=data/cuteoptionstrats.duckdb
 
 CUTEMARKETS_API_KEY=your_cutemarkets_key
+CUTEMARKETS_STOCKS_API_KEY=your_cutemarkets_stocks_key
 CUTEMARKETS_BASE_URL=https://api.cutemarkets.com
 EOF
 ```
@@ -142,6 +144,7 @@ try:
             start=datetime(2025, 1, 1),
             end=datetime(2025, 1, 31),
             ticker="SPY",
+            instrument_mode="options",
             return_trade_log=True,
         )
     )
@@ -167,12 +170,23 @@ python -m cuteoptionstrats.cli run-backtest \
   --end 2025-01-31
 ```
 
+Run the same public signal with stock fills:
+
+```bash
+python -m cuteoptionstrats.cli run-backtest \
+  --ticker SPY \
+  --start 2025-01-01 \
+  --end 2025-01-31 \
+  --instrument-mode stocks
+```
+
 Run the default universe in one shot:
 
 ```bash
 python -m cuteoptionstrats.cli run-default-universe \
   --start 2025-01-01 \
-  --end 2025-01-31
+  --end 2025-01-31 \
+  --instrument-mode options
 ```
 
 Inspect the fully resolved config payload:
@@ -180,6 +194,8 @@ Inspect the fully resolved config payload:
 ```bash
 python -m cuteoptionstrats.cli show-effective-config
 ```
+
+Stock-fill mode is an alternate expression of the same public signal, not a separate validated headline model. The headline `c36_quality` model remains the option-native configuration with quote-aware option selection and microstructure filters.
 
 ## `c36` Model Specification
 
